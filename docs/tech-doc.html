@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>3D Product Viewer — Technical Documentation</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 12mm 14mm 11mm;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        font-size: 8.9pt;
+        line-height: 1.38;
+        color: #14181f;
+      }
+
+      h1 {
+        font-size: 17pt;
+        margin: 0 0 1.5mm;
+        letter-spacing: -0.01em;
+      }
+
+      h2 {
+        font-size: 11pt;
+        margin: 4mm 0 1.6mm;
+        padding-bottom: 1.4mm;
+        border-bottom: 1px solid #d7dce4;
+        letter-spacing: -0.005em;
+      }
+
+      h3 {
+        font-size: 9.4pt;
+        margin: 2.6mm 0 0.8mm;
+      }
+
+      p {
+        margin: 0 0 1.5mm;
+      }
+
+      ul,
+      ol {
+        margin: 0 0 2mm;
+        padding-left: 5mm;
+      }
+
+      li {
+        margin-bottom: 0.9mm;
+      }
+
+      code,
+      pre {
+        font-family: 'SF Mono', Menlo, Consolas, monospace;
+        font-size: 8pt;
+      }
+
+      code {
+        background: #f1f3f7;
+        padding: 0.3mm 1.1mm;
+        border-radius: 2px;
+      }
+
+      pre {
+        background: #f6f8fb;
+        border: 1px solid #e2e7ef;
+        border-left: 3px solid #3f7fe0;
+        border-radius: 3px;
+        padding: 2mm 2.6mm;
+        margin: 0 0 1.8mm;
+        line-height: 1.3;
+        white-space: pre;
+        overflow: hidden;
+      }
+
+      .lede {
+        color: #4a5464;
+        font-size: 9.2pt;
+        margin-bottom: 2.6mm;
+      }
+
+      .meta {
+        display: flex;
+        gap: 8mm;
+        font-size: 8.6pt;
+        color: #5a6474;
+        border-top: 1px solid #d7dce4;
+        border-bottom: 1px solid #d7dce4;
+        padding: 1.6mm 0;
+        margin-bottom: 3mm;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0 0 2mm;
+        font-size: 8.2pt;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 1.1mm 1.8mm;
+        border-bottom: 1px solid #e4e8ef;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f4f6fa;
+        font-weight: 600;
+        color: #2b3444;
+      }
+
+      .diagram {
+        border: 1px solid #dfe4ec;
+        border-radius: 4px;
+        padding: 2mm;
+        margin: 0 0 2mm;
+        background: #fbfcfe;
+      }
+
+      .two-col {
+        display: flex;
+        gap: 6mm;
+      }
+
+      .two-col > div {
+        flex: 1;
+      }
+
+      .page-break {
+        break-before: page;
+      }
+
+      .note {
+        background: #f4f7fd;
+        border-left: 3px solid #3f7fe0;
+        padding: 2mm 3mm;
+        margin: 0 0 2.5mm;
+        font-size: 9pt;
+      }
+
+      footer {
+        margin-top: 4mm;
+        font-size: 8pt;
+        color: #6b7484;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>3D Product Viewer</h1>
+    <p class="lede">
+      A MERN + Three.js product viewer: load a GLB/GLTF model, orbit it with rotate, zoom and pan, change lighting and
+      materials, upload your own model, and persist viewer settings in MongoDB.
+    </p>
+    <div class="meta">
+      <span><strong>Stack</strong> React · Three.js · Express · MongoDB</span>
+      <span><strong>Repo</strong> github.com/gagansodlan/quleep-3d-viewer</span>
+      <span><strong>Author</strong> Gagandeep</span>
+    </div>
+
+    <h2>1. Architecture</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 760 262" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+        <defs>
+          <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#5a6474" />
+          </marker>
+          <style>
+            .box { fill: #ffffff; stroke: #c3cbd8; stroke-width: 1.2; rx: 6; }
+            .box-blue { fill: #eef4ff; stroke: #7ea6e8; stroke-width: 1.3; rx: 6; }
+            .box-green { fill: #eef8f1; stroke: #7fbe95; stroke-width: 1.3; rx: 6; }
+            .box-amber { fill: #fdf6e9; stroke: #d8b978; stroke-width: 1.3; rx: 6; }
+            .t { font-size: 10.5px; fill: #1b2230; }
+            .t-b { font-size: 11px; font-weight: 600; fill: #1b2230; }
+            .t-s { font-size: 9px; fill: #5a6474; }
+            .lbl { font-size: 8.5px; fill: #5a6474; }
+            .link { stroke: #5a6474; stroke-width: 1.1; fill: none; marker-end: url(#arrow); }
+            .link-dash { stroke: #8a94a6; stroke-width: 1; fill: none; stroke-dasharray: 3 3; marker-end: url(#arrow); }
+          </style>
+        </defs>
+
+        <!-- browser -->
+        <rect x="14" y="14" width="212" height="234" rx="8" fill="#f7f9fc" stroke="#d5dbe5" stroke-dasharray="4 3" />
+        <text x="26" y="32" class="t-b">Browser — React SPA</text>
+
+        <rect x="30" y="44" width="180" height="44" class="box-blue" />
+        <text x="42" y="62" class="t-b">App.tsx</text>
+        <text x="42" y="77" class="t-s">state, uploads, save / restore</text>
+
+        <rect x="30" y="98" width="180" height="52" class="box-blue" />
+        <text x="42" y="115" class="t-b">ViewerEngine (Three.js)</text>
+        <text x="42" y="129" class="t-s">renderer · camera · OrbitControls</text>
+        <text x="42" y="141" class="t-s">lights · materials · hotspots</text>
+
+        <rect x="30" y="160" width="180" height="34" class="box" />
+        <text x="42" y="176" class="t">ControlPanel · UploadPanel</text>
+        <text x="42" y="188" class="t-s">toggles, sliders, dropzone</text>
+
+        <rect x="30" y="204" width="180" height="30" class="box" />
+        <text x="42" y="223" class="t">lib/api.ts (fetch / XHR)</text>
+
+        <!-- API -->
+        <rect x="272" y="14" width="212" height="234" rx="8" fill="#f6faf7" stroke="#d3e3d8" stroke-dasharray="4 3" />
+        <text x="284" y="32" class="t-b">Node · Express API</text>
+
+        <rect x="288" y="44" width="180" height="38" class="box-green" />
+        <text x="300" y="61" class="t-b">routes/models</text>
+        <text x="300" y="74" class="t-s">upload · list · stream · delete</text>
+
+        <rect x="288" y="90" width="180" height="38" class="box-green" />
+        <text x="300" y="107" class="t-b">routes/settings</text>
+        <text x="300" y="120" class="t-s">save · latest · history</text>
+
+        <rect x="288" y="136" width="180" height="40" class="box" />
+        <text x="300" y="152" class="t">middleware</text>
+        <text x="300" y="166" class="t-s">cors · multer · error handler</text>
+
+        <rect x="288" y="184" width="180" height="50" class="box-amber" />
+        <text x="300" y="200" class="t-b">Mongoose models</text>
+        <text x="300" y="213" class="t-s">ModelFile · ViewerSettings</text>
+        <text x="300" y="225" class="t-s">validation + GridFS helpers</text>
+
+        <!-- Mongo -->
+        <rect x="530" y="14" width="216" height="234" rx="8" fill="#fbf8f2" stroke="#e6dcc8" stroke-dasharray="4 3" />
+        <text x="542" y="32" class="t-b">MongoDB (Atlas)</text>
+
+        <rect x="546" y="44" width="184" height="42" class="box-amber" />
+        <text x="558" y="61" class="t-b">models.files / .chunks</text>
+        <text x="558" y="75" class="t-s">GridFS: GLB + GLTF binaries</text>
+
+        <rect x="546" y="96" width="184" height="42" class="box-amber" />
+        <text x="558" y="113" class="t-b">modelfiles</text>
+        <text x="558" y="127" class="t-s">name, size, gridFsId, createdAt</text>
+
+        <rect x="546" y="148" width="184" height="42" class="box-amber" />
+        <text x="558" y="165" class="t-b">viewersettings</text>
+        <text x="558" y="179" class="t-s">background, wireframe, material…</text>
+
+        <rect x="546" y="200" width="184" height="34" class="box" />
+        <text x="558" y="217" class="t-b">/models/*.glb</text>
+        <text x="558" y="229" class="t-s">static sample assets (SPA)</text>
+
+        <!-- links -->
+        <path class="link" d="M210 219 L286 63" />
+        <path class="link" d="M210 219 L286 109" />
+        <text x="214" y="132" class="lbl">POST/GET /api</text>
+        <path class="link" d="M468 63 L544 65" />
+        <path class="link" d="M468 109 L544 117" />
+        <path class="link" d="M468 109 L544 169" />
+        <text x="474" y="150" class="lbl">Mongoose</text>
+        <path class="link-dash" d="M468 63 L544 62" />
+        <text x="352" y="248" class="lbl" text-anchor="middle">Model URL returned to the browser is fetched by GLTFLoader directly</text>
+      </svg>
+    </div>
+    <p>
+      The browser never talks to MongoDB. The React app calls the Express API; the API is the only writer, using
+      Mongoose for metadata and GridFS for model binaries. When a model is uploaded the API answers with an absolute
+      URL, and Three.js's <code>GLTFLoader</code> streams the binary straight from the API, so the same code path works
+      for bundled samples and for user uploads.
+    </p>
+
+    <h2>2. Tech stack</h2>
+    <table>
+      <tr><th style="width: 24%">Layer</th><th style="width: 30%">Choice</th><th>Why</th></tr>
+      <tr><td>Frontend</td><td>React 18 + Vite + TypeScript</td><td>Fast dev loop, typed props at the engine boundary, static build that any host can serve.</td></tr>
+      <tr><td>3D</td><td>Three.js r169 (GLTFLoader, OrbitControls, PMREMGenerator, RoomEnvironment)</td><td>First-party glTF support, image-based lighting without shipping an HDR file, damping controls out of the box.</td></tr>
+      <tr><td>API</td><td>Node 20 + Express 4 + TypeScript</td><td>Small surface for three endpoints, easy to read, compiles to plain JS for a free-tier host.</td></tr>
+      <tr><td>Database</td><td>MongoDB (Atlas M0 free tier) + Mongoose 8</td><td>Schema validation close to the API, and GridFS keeps uploaded binaries in the same store as metadata.</td></tr>
+      <tr><td>Uploads</td><td>Multer (memory storage) → GridFS</td><td>No container disk needed, so the demo survives redeploys on hosts with an ephemeral filesystem.</td></tr>
+      <tr><td>Hosting</td><td>Vercel (client) · Render (API) · Atlas (database)</td><td>All free tier, no card, HTTPS by default.</td></tr>
+    </table>
+
+    <h2>3. Key decisions</h2>
+
+    <h3>3.1 Model binaries in MongoDB GridFS, not on disk</h3>
+    <p>
+      The obvious implementation writes uploads to <code>./uploads</code> and serves them with <code>express.static</code>.
+      That breaks on every free-tier host, where the filesystem is wiped on each deploy and restart, so an uploaded model
+      would 404 minutes after the demo was graded. GridFS stores the file in MongoDB in 255 KB chunks and the API streams
+      it back with the right content type, so uploads survive as long as the database does. The trade-off is a little more
+      I/O than a static file, and a size cap: 25 MB per upload, enforced by Multer and reported as <code>413</code>.
+    </p>
+
+    <h3>3.2 The Three.js engine lives outside React</h3>
+    <p>
+      <code>ViewerEngine</code> is a plain class that owns the renderer, scene, camera, controls and the animation loop.
+      React only sends intent (<code>loadModel</code>, <code>update(appearance)</code>, <code>resetView</code>,
+      <code>captureScreenshot</code>) and receives callbacks. Dragging the metalness slider therefore never re-renders the
+      scene graph through React, and the render loop is not tied to React's commit cycle. The engine also owns its own
+      cleanup: geometries, materials and textures are disposed when a model is replaced, and the WebGL context is released
+      on unmount.
+    </p>
+
+    <h3>3.3 Material overrides are reversible</h3>
+    <p>
+      On load, every mesh's original material is stored in a map. Presets (studio PBR, clay, polished metal, glass) create
+      new <code>MeshStandardMaterial</code>/<code>MeshPhysicalMaterial</code> instances and push them onto an override
+      list; choosing "Original materials" restores the stored materials and disposes the overrides. That keeps GPU memory
+      flat while a reviewer clicks through presets, and keeps the wireframe toggle working in both modes.
+    </p>
+
+    <h3>3.4 Hotspots are projected 3D anchors</h3>
+    <p>
+      Hotspot points are derived from the model's bounding box (top, front, right side), so they work for any uploaded GLB
+      rather than only the bundled helmet. Each frame the engine projects the 3D point to screen space and positions an
+      HTML button in an overlay layer, hiding it when the point falls behind the camera. HTML rather than sprites keeps
+      labels crisp at any zoom, and clicks open a React info card.
+    </p>
+
+    <h3>3.5 Upload validation in two layers</h3>
+    <p>
+      Multer rejects anything that is not <code>.glb</code>/<code>.gltf</code> by extension; the route then checks the
+      bytes. A <code>.glb</code> must start with the <code>glTF</code> magic header. A <code>.gltf</code> must be JSON with
+      an <code>asset.version</code> of 2.x and no external <code>buffers</code>/<code>images</code> URIs, because a
+      self-contained file is the only kind that still works once it is stored alone. Both failures return a
+      human-readable <code>400</code>, which the UI shows in the dropzone.
+    </p>
+
+    <h3>3.6 Settings are append-only snapshots</h3>
+    <p>
+      "Save to MongoDB" writes a new <code>ViewerSettings</code> document instead of overwriting one. The client loads
+      <code>GET /api/settings/latest</code> on boot and restores background, wireframe, HDRI, material preset, tint,
+      metalness, roughness and hotspot visibility. Keeping history costs almost nothing and makes the API easy to audit.
+    </p>
+
+    <h2>4. Folder structure</h2>
+    <pre>quleep-3d-viewer/
+├── client/                       React + Vite + Three.js
+│   ├── public/models/            bundled sample GLBs (helmet, avocado)
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── ViewerCanvas.tsx  mounts the engine, forwards props
+│   │   │   ├── ControlPanel.tsx  appearance / material / save controls
+│   │   │   └── UploadPanel.tsx   dropzone, samples, uploaded models
+│   │   ├── lib/
+│   │   │   ├── ViewerEngine.ts   scene, lights, materials, hotspots
+│   │   │   └── api.ts            typed fetch/XHR client
+│   │   ├── types.ts              shared appearance + record types
+│   │   ├── App.tsx               page state, save/restore, uploads
+│   │   ├── main.tsx
+│   │   └── styles.css
+│   ├── vite.config.ts            dev/preview proxy: /api → :4000
+│   └── tsconfig.json
+├── server/                       Express + Mongoose API
+│   ├── src/
+│   │   ├── routes/
+│   │   │   ├── models.routes.ts   upload, list, stream, delete
+│   │   │   └── settings.routes.ts save, latest, history
+│   │   ├── models/               ModelFile, ViewerSettings schemas
+│   │   ├── lib/gridfs.ts         GridFS bucket helpers
+│   │   ├── middleware/           error handler
+│   │   ├── utils/                async wrapper, validation
+│   │   ├── config.ts             env parsing
+│   │   └── index.ts              app wiring + startup
+│   ├── .env.example
+│   └── tsconfig.json
+├── docs/tech-doc.html            this document (source for the PDF)
+└── README.md</pre>
+
+    <h2>5. API reference</h2>
+    <table>
+      <tr><th style="width: 34%">Endpoint</th><th style="width: 16%">Body / params</th><th>Response</th></tr>
+      <tr><td><code>GET /api/health</code></td><td>–</td><td><code>{ status, db, uptimeSeconds, timestamp }</code> — used by the header pill</td></tr>
+      <tr><td><code>POST /api/models</code></td><td>multipart <code>file</code></td><td><code>201</code> model record with absolute <code>url</code>; <code>400</code> bad type/bytes; <code>413</code> over 25 MB</td></tr>
+      <tr><td><code>GET /api/models</code></td><td><code>?limit=20</code></td><td><code>{ count, models[] }</code> newest first</td></tr>
+      <tr><td><code>GET /api/models/:id/file</code></td><td>–</td><td>Binary stream, <code>Content-Type: model/gltf-binary</code>, immutable cache</td></tr>
+      <tr><td><code>DELETE /api/models/:id</code></td><td>–</td><td><code>204</code>; removes metadata and GridFS chunks</td></tr>
+      <tr><td><code>POST /api/settings</code></td><td>JSON appearance</td><td><code>201</code> saved snapshot; <code>422</code> with per-field errors</td></tr>
+      <tr><td><code>GET /api/settings/latest</code></td><td>–</td><td>Newest snapshot, <code>404</code> when none saved</td></tr>
+      <tr><td><code>GET /api/settings</code></td><td>–</td><td>Last 20 snapshots</td></tr>
+    </table>
+
+    <h2>6. Deployment</h2>
+    <h3>6.1 Database — MongoDB Atlas (free M0)</h3>
+    <ol>
+      <li>Create an M0 cluster, then a database user with read/write on <code>quleep_viewer</code>.</li>
+      <li>Add <code>0.0.0.0/0</code> to Network Access (free-tier hosts have no fixed egress IP).</li>
+      <li>Copy the SRV connection string; it becomes <code>MONGODB_URI</code>.</li>
+    </ol>
+
+    <h3>6.2 API — Render (free web service)</h3>
+    <ol>
+      <li>New → Web Service → connect the repo, root directory <code>server</code>.</li>
+      <li>Build <code>npm install &amp;&amp; npm run build</code>, start <code>npm start</code>.</li>
+      <li>Environment: <code>MONGODB_URI</code>, <code>CLIENT_ORIGIN=https://&lt;vercel-app&gt;</code>. Render injects <code>PORT</code>.</li>
+      <li>Health check path <code>/api/health</code>.</li>
+    </ol>
+
+    <h3>6.3 Client — Vercel</h3>
+    <ol>
+      <li>Import the repo, root directory <code>client</code>, framework Vite (build <code>npm run build</code>, output <code>dist</code>).</li>
+      <li>Environment: <code>VITE_API_BASE_URL=https://&lt;render-service&gt;.onrender.com</code>.</li>
+      <li>Redeploy after the API URL is known. Locally: <code>npm install &amp;&amp; npm run dev</code> in both folders (Vite proxies <code>/api</code> to port 4000).</li>
+    </ol>
+
+    <h2>7. Limitations and next steps</h2>
+    <ul>
+      <li>No authentication: anyone with the URL can upload. A production build would add an API key or user session and per-user quotas.</li>
+      <li>Uploads are capped at 25 MB and validated for structure, but not scanned; Draco/KTX2 compressed models need the decoder files added to <code>/public/draco</code>.</li>
+      <li>Hotspots are bounding-box derived placeholders; a real catalogue would store named anchor points per model in the database.</li>
+      <li>Render's free instance sleeps after inactivity, so the first request after idle takes a few seconds — the header pill shows when the API is awake.</li>
+      <li>Texture swapping (uploading your own maps) is the natural next bonus feature: it would follow the same GridFS path as models.</li>
+    </ul>
+
+    <footer>3D Product Viewer — Quleep full-stack test assignment · React, Three.js, Express, MongoDB.</footer>
+  </body>
+</html>
