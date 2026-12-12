@@ -7,6 +7,8 @@ the viewer state to MongoDB so it comes back on reload.
 
 ![Viewer screenshot](docs/screenshot-viewer.png)
 
+![Wireframe mode with a hotspot open](docs/screenshot-wireframe.png)
+
 ## Features
 
 - **Three.js viewer** — `GLTFLoader`, `OrbitControls` (rotate, zoom, pan, damping), ambient + directional key/fill lights,

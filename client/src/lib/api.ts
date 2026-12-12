@@ -62,9 +62,11 @@ export async function saveSettings(appearance: ViewerAppearance): Promise<SavedS
 }
 
 export async function fetchLatestSettings(): Promise<SavedSettings | null> {
-  const response = await fetch(apiUrl('/api/settings/latest'));
-  if (response.status === 404) return null;
-  return parse<SavedSettings>(response);
+  // Uses the list endpoint and takes the newest snapshot, so a first visit
+  // with no saved settings is a clean 200 instead of a 404 in the console.
+  const response = await fetch(apiUrl('/api/settings'));
+  const body = await parse<{ settings: SavedSettings[] }>(response);
+  return body.settings[0] ?? null;
 }
 
 export async function fetchHealth(): Promise<{ status: string; db: string }> {
