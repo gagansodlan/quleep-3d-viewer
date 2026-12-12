@@ -1,0 +1,20 @@
+# Render blueprint for the API. Import this repo at dashboard.render.com ->
+# New -> Blueprint, or create the web service manually with the same settings.
+services:
+  - type: web
+    name: quleep-3d-viewer-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
