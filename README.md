@@ -59,6 +59,16 @@ Environment variables:
 | server | `UPLOAD_RATE_LIMIT_MAX` | Uploads per IP per hour, default 30 |
 | client | `VITE_API_BASE_URL` | API origin in production (empty in dev, where Vite proxies `/api`) |
 
+## Smoke test
+
+```bash
+cd server && npm start          # in one terminal
+cd server && npm run smoke      # in another: 11 checks over the real HTTP surface
+```
+
+`npm run smoke` hits `/api/health`, saves and re-reads settings, checks the 422 on a bad payload, uploads a real GLB,
+streams it back, and confirms a non-glTF file is rejected with 400. Point it elsewhere with `BASE_URL=https://...`.
+
 ## API
 
 | Method | Path | Description |
