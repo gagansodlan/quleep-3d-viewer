@@ -388,8 +388,8 @@
     <h2>6. Deployment</h2>
     <h3>6.1 Database — MongoDB Atlas (free M0)</h3>
     <ol>
-      <li>Create an M0 cluster, then a database user with read/write on <code>quleep_viewer</code>.</li>
-      <li>Add <code>0.0.0.0/0</code> to Network Access (free-tier hosts have no fixed egress IP).</li>
+      <li>Create an M0 cluster, then a database user whose only role is <code>readWrite</code> on the <code>quleep_viewer</code> database, not <code>readWriteAnyDatabase</code>.</li>
+      <li>Add <code>0.0.0.0/0</code> to Network Access: Render's free tier has no static outbound IPs, so an allow-anywhere rule is the only option without a paid static IP or private endpoint. The exposure is bounded by the scoped database user (below) and the API rate limits.</li>
       <li>Copy the SRV connection string; it becomes <code>MONGODB_URI</code>.</li>
     </ol>
 
@@ -413,7 +413,7 @@
       <li>No authentication: anyone with the URL can upload. A production build would add an API key or user session and per-user quotas.</li>
       <li>Uploads are capped at 25 MB and validated for structure, but not scanned; Draco/KTX2 compressed models need the decoder files added to <code>/public/draco</code>.</li>
       <li>Hotspots are bounding-box derived placeholders; a real catalogue would store named anchor points per model in the database.</li>
-      <li>Render's free instance sleeps after inactivity, so the first request after idle takes a few seconds — the header pill shows when the API is awake.</li>
+      <li>Render's free instance sleeps after inactivity, so the first request after idle takes a few seconds — the header pill shows when the API is awake. The Atlas network rule is allow-anywhere for the same reason (no static egress IP on the free plan); the database user is scoped to one database and the API is rate limited, which is the honest trade-off for a free demo rather than a hardened production setup.</li>
       <li>Texture swapping (uploading your own maps) is the natural next bonus feature: it would follow the same GridFS path as models.</li>
     </ul>
 
