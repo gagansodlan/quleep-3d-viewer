@@ -329,6 +329,15 @@
       metalness, roughness and hotspot visibility. Keeping history costs almost nothing and makes the API easy to audit.
     </p>
 
+    <h3>3.7 A public demo needs limits</h3>
+    <p>
+      The demo URL will be opened by anyone who has it, and the upload endpoint writes to GridFS. Three cheap guards keep
+      that safe: a global rate limiter on <code>/api</code> (300 requests per IP per 15 minutes by default), a much tighter
+      limiter on <code>POST /api/models</code> (30 uploads per hour), and a hard 25 MB body cap enforced by Multer before a
+      byte reaches the database. JSON bodies are capped at 64 KB. All limits are environment variables, and the database
+      user is scoped to the <code>quleep_viewer</code> database rather than the whole cluster.
+    </p>
+
     <h2>4. Folder structure</h2>
     <pre>quleep-3d-viewer/
 ├── client/                       React + Vite + Three.js
@@ -367,7 +376,7 @@
     <table>
       <tr><th style="width: 34%">Endpoint</th><th style="width: 16%">Body / params</th><th>Response</th></tr>
       <tr><td><code>GET /api/health</code></td><td>–</td><td><code>{ status, db, uptimeSeconds, timestamp }</code> — used by the header pill</td></tr>
-      <tr><td><code>POST /api/models</code></td><td>multipart <code>file</code></td><td><code>201</code> model record with absolute <code>url</code>; <code>400</code> bad type/bytes; <code>413</code> over 25 MB</td></tr>
+      <tr><td><code>POST /api/models</code></td><td>multipart <code>file</code></td><td><code>201</code> model record with absolute <code>url</code>; <code>400</code> bad type/bytes; <code>413</code> over 25 MB; <code>429</code> over the upload rate limit</td></tr>
       <tr><td><code>GET /api/models</code></td><td><code>?limit=20</code></td><td><code>{ count, models[] }</code> newest first</td></tr>
       <tr><td><code>GET /api/models/:id/file</code></td><td>–</td><td>Binary stream, <code>Content-Type: model/gltf-binary</code>, immutable cache</td></tr>
       <tr><td><code>DELETE /api/models/:id</code></td><td>–</td><td><code>204</code>; removes metadata and GridFS chunks</td></tr>

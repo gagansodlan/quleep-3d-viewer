@@ -7,13 +7,14 @@ import { deleteModelFile, modelBucket, uploadModelBuffer } from '../lib/gridfs';
 import { ModelFile } from '../models/ModelFile';
 import { HttpError } from '../middleware/errorHandler';
 import { asyncHandler } from '../utils/asyncHandler';
+import { uploadLimiter } from '../middleware/rateLimit';
 
 const ALLOWED_EXTENSIONS = new Set(['.glb', '.gltf']);
 const GLB_MAGIC = 'glTF';
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: config.maxUploadBytes, files: 1 },
+  limits: { fileSize: config.maxUploadBytes, files: 1, fields: 2, parts: 3, fieldSize: 1024 },
   fileFilter: (_req, file, callback) => {
     const extension = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(extension)) {
@@ -101,6 +102,7 @@ const router = Router();
 /** POST /api/models - store an uploaded .glb/.gltf and return its URL. */
 router.post(
   '/',
+  uploadLimiter,
   upload.single('file'),
   asyncHandler(async (req, res) => {
     if (!req.file) throw new HttpError(400, 'Attach a file in the "file" field');

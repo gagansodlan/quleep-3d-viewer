@@ -5,6 +5,7 @@ import { config } from './config';
 import modelsRouter from './routes/models.routes';
 import settingsRouter from './routes/settings.routes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { apiLimiter } from './middleware/rateLimit';
 
 const app = express();
 
@@ -20,7 +21,10 @@ app.use(
     allowedHeaders: ['Content-Type'],
   }),
 );
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '64kb' }));
+
+// Every API route is rate limited; uploads add their own tighter limiter.
+app.use('/api', apiLimiter);
 
 app.get('/api/health', (_req, res) => {
   res.json({

@@ -55,6 +55,8 @@ Environment variables:
 | server | `PORT` | API port, default `4000` |
 | server | `CLIENT_ORIGIN` | Allowed origin(s), comma separated, `*` in dev |
 | server | `MAX_UPLOAD_BYTES` | Upload cap, default 25 MB |
+| server | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` | API requests per IP per window, default 300 / 15 min |
+| server | `UPLOAD_RATE_LIMIT_MAX` | Uploads per IP per hour, default 30 |
 | client | `VITE_API_BASE_URL` | API origin in production (empty in dev, where Vite proxies `/api`) |
 
 ## API
