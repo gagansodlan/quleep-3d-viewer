@@ -5,6 +5,10 @@ import { createApp } from './app';
 const app = createApp();
 
 async function start(): Promise<void> {
+  if (!config.mongoUri) {
+    console.error('[startup] Set MONGODB_URI, or MONGODB_USER + MONGODB_PASSWORD + MONGODB_HOST');
+    process.exit(1);
+  }
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000 });
   console.log('[startup] MongoDB connected');
 
